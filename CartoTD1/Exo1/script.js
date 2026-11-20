@@ -1,19 +1,14 @@
 function displayPosition(lat, lon, date) {
-    const div = document.createElement('div');
-    div.innerHTML = `Latitude : ${lat} | Longitude : ${lon} | Date : ${date}`;
-    document.body.appendChild(div);
+  const app = document.getElementById("app");
+  app.innerHTML = `Latitude : ${lat} | Longitude : ${lon} | Date : ${date}`;
 }
 
 function getPosition() {
-    navigator.geolocation.getCurrentPosition((position) => {
-        const { latitude, longitude } = position.coords;
-        const timestamps = position.timestamp;
-        const d = new Date(timestamps);
-        const date = d.toLocaleString();
-        console.log(`Latitude : ${latitude}, Longitude : ${longitude} Date: ${date}`);
-        displayPosition(latitude, longitude, date);
-    });
+  navigator.geolocation.getCurrentPosition((position) => {
+    const { latitude, longitude } = position.coords;
+    const date = new Date(position.timestamp).toLocaleString();
+    displayPosition(latitude, longitude, date);
+  });
 }
-
 
 getPosition();
