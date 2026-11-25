@@ -1,0 +1,17 @@
+html,
+body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+#cam-controls {
+  z-index: 10;
+  border-radius: 2px;
+}
+
+#cam-controls .btn {
+  border-radius: 2px;
+  letter-spacing: 0.04em;
+  font-size: 0.78rem;
+}

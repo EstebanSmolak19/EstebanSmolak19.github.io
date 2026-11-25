@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Basic Three.js App</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body data-title="Initialisationn à Three.js">
+    <div id="cam-controls" class="position-absolute bottom-0 start-50 translate-middle-x mb-3 p-1 bg-dark bg-opacity-75 border border-secondary border-opacity-50 d-flex gap-2">
+      <button id="btn-cam1" type="button" class="btn btn-sm btn-light fw-medium px-3"> CAMERA 1 </button>
+      <button id="btn-cam2" type="button" class="btn btn-sm btn-outline-light fw-medium px-3"> CAMERA 2 </button>
+    </div>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script type="module" src="./script.js"></script>
+    <script src="../../Layout/index.js"></script>
+  </body>
+</html>
