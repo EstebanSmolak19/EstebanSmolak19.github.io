@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080d18">
+<title>NEXUS GEO — Intelligent Mapping System</title>
+
+<!-- Leaflet : cartographie 2D -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+ integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<!-- Leaflet MarkerCluster -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+:root{
+ --bg:#080d18;--panel:#101827;--panel2:#141f31;--panel3:#1a2940;
+ --line:rgba(160,184,220,.13);--text:#eaf1ff;--muted:#8292ad;
+ --cyan:#56e0d0;--blue:#6c9cff;--purple:#a98bff;--orange:#ffb36b;
+ --red:#ff7185;--green:#70e0a1;--shadow:0 18px 55px rgba(0,0,0,.32);
+ --mono:"DM Mono",monospace;--sans:"Manrope",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);overflow:hidden}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.app{height:100%;display:flex;flex-direction:column;background:
+ radial-gradient(ellipse at 70% -20%,rgba(72,113,193,.13),transparent 40%),var(--bg)}
+.topbar{height:68px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid var(--line);background:rgba(8,13,24,.92);z-index:1000}
+.brand{display:flex;align-items:center;gap:12px;min-width:220px}
+.brand-mark{height:34px;width:34px;border:1px solid rgba(86,224,208,.5);border-radius:11px;display:grid;place-items:center;color:var(--cyan);font-size:19px;background:rgba(86,224,208,.08);box-shadow:0 0 25px rgba(86,224,208,.12)}
+.brand-name{font-weight:800;letter-spacing:2px;font-size:15px}.brand-name span{color:var(--cyan)}
+.brand-sub{font:9px var(--mono);letter-spacing:1.4px;color:var(--muted);margin-top:2px}
+.top-center{display:flex;gap:7px;align-items:center}
+.pill{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:30px;padding:7px 11px;color:var(--muted);font:10px var(--mono);letter-spacing:.5px;background:rgba(255,255,255,.025)}
+.dot{height:6px;width:6px;border-radius:50%;background:var(--green);box-shadow:0 0 9px var(--green)}
+.top-actions{display:flex;gap:8px;align-items:center}
+.icon-btn,.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:9px;padding:9px 12px;font-size:11px;font-weight:700;transition:.2s}
+.icon-btn{height:36px;width:38px;padding:0;font-size:16px}
+.icon-btn:hover,.btn:hover{border-color:rgba(86,224,208,.5);background:var(--panel3);transform:translateY(-1px)}
+.btn.primary{background:var(--cyan);border-color:var(--cyan);color:#06201e}
+.btn.primary:hover{background:#83f1e4}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--red)}
+.main{min-height:0;flex:1;display:grid;grid-template-columns:270px minmax(0,1fr) 310px;gap:0}
+.sidebar{min-height:0;overflow:auto;background:rgba(13,21,35,.96);padding:18px 15px;border-right:1px solid var(--line)}
+.rightbar{border-right:0;border-left:1px solid var(--line)}
+.section-label{font:9px var(--mono);letter-spacing:1.7px;color:#71829f;text-transform:uppercase;margin:4px 0 12px}
+.search-wrap{position:relative;margin-bottom:16px}
+.search-wrap input{width:100%;border:1px solid var(--line);background:#0b1423;border-radius:10px;color:var(--text);padding:12px 12px 12px 36px;outline:none;font-size:11px}
+.search-wrap input:focus{border-color:rgba(86,224,208,.55)}
+.search-icon{position:absolute;left:12px;top:10px;color:var(--muted)}
+.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:22px}
+.quick{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:11px 9px;text-align:left;color:var(--text);min-height:65px;transition:.2s}
+.quick:hover{border-color:rgba(86,224,208,.5);background:var(--panel2)}
+.quick .q-icon{font-size:17px;display:block;margin-bottom:6px}
+.quick strong{font-size:10px;display:block}.quick small{font:9px var(--mono);color:var(--muted)}
+.filter-list{display:flex;flex-direction:column;gap:7px;margin-bottom:21px}
+.filter{display:flex;align-items:center;justify-content:space-between;border:1px solid transparent;border-radius:9px;padding:9px 10px;color:#aab8cf;background:transparent;font-size:11px;text-align:left}
+.filter:hover,.filter.active{background:rgba(86,224,208,.07);border-color:rgba(86,224,208,.2);color:var(--text)}
+.filter-left{display:flex;align-items:center;gap:9px}
+.cat-dot{width:8px;height:8px;border-radius:50%}
+.count{font:9px var(--mono);color:var(--muted)}
+.range-row{display:flex;align-items:center;justify-content:space-between;font-size:10px;color:var(--muted);margin:8px 0}
+input[type=range]{width:100%;accent-color:var(--cyan)}
+.mini-card{border:1px solid var(--line);background:linear-gradient(135deg,rgba(108,156,255,.08),rgba(86,224,208,.035));border-radius:12px;padding:13px;margin-top:18px}
+.mini-card h4{font-size:11px;margin:0 0 6px}.mini-card p{font-size:10px;color:var(--muted);line-height:1.6;margin:0}
+.workspace{min-width:0;min-height:0;position:relative;display:flex;flex-direction:column;background:#0a1220}
+.workspace-head{height:53px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid var(--line);background:rgba(13,21,35,.75);z-index:500}
+.view-tabs{display:flex;gap:5px}
+.tab{border:1px solid transparent;background:transparent;color:var(--muted);padding:8px 12px;border-radius:7px;font-size:10px;font-weight:800}
+.tab.active{background:rgba(86,224,208,.1);border-color:rgba(86,224,208,.24);color:var(--cyan)}
+.map-meta{font:9px var(--mono);color:var(--muted);display:flex;gap:13px}
+.map-meta span{color:var(--cyan)}
+.map-stage{position:relative;flex:1;min-height:0;overflow:hidden}
+#map,#globe{position:absolute;inset:0;width:100%;height:100%}
+#map{z-index:1}
+#globe{z-index:0;display:none;background:radial-gradient(ellipse at 50% 45%,#152b49,#080e1a 72%)}
+#globe.active{display:block;z-index:2}
+/* Repli visuel si WebGL ou la bibliothèque Three.js est indisponible. */
+.globe-fallback{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
+.globe-fallback .planet{width:min(58vw,430px);aspect-ratio:1;border-radius:50%;position:relative;background:radial-gradient(circle at 32% 28%,#4c91bb 0%,#1d527e 34%,#102b50 68%,#071326 100%);box-shadow:inset -28px -20px 55px #020817, inset 12px 8px 35px #8bdcff55,0 0 45px #2c9bd766;animation:planetFloat 6s ease-in-out infinite}
+.globe-fallback .planet:before{content:"";position:absolute;inset:8%;border-radius:50%;border:1px solid #8bdcff55;background:repeating-linear-gradient(0deg,transparent 0 34px,#8bdcff55 35px 36px,transparent 37px 70px),repeating-linear-gradient(90deg,transparent 0 34px,#8bdcff55 35px 36px,transparent 37px 70px);transform:rotate(-18deg);}
+.globe-fallback .planet:after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(ellipse at 30% 45%,#55c58a66 0 10%,transparent 11%),radial-gradient(ellipse at 62% 35%,#55c58a77 0 13%,transparent 14%),radial-gradient(ellipse at 55% 68%,#55c58a66 0 9%,transparent 10%);filter:blur(2px)}
+.globe-fallback .fallback-label{position:absolute;bottom:8%;font:10px var(--mono);letter-spacing:2px;color:#a8c8e8}
+@keyframes planetFloat{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-8px) rotate(5deg)}}
+.map-overlay{position:absolute;z-index:450;pointer-events:none;inset:0}
+.coord-box{position:absolute;left:15px;bottom:15px;background:rgba(8,13,24,.88);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:9px var(--mono);color:#a7b6ce;backdrop-filter:blur(8px)}
+.coord-box b{color:var(--cyan);font-weight:500}
+.map-tools{position:absolute;right:15px;top:15px;display:flex;flex-direction:column;gap:7px;pointer-events:auto}
+.map-tool{width:36px;height:36px;border:1px solid var(--line);border-radius:9px;background:rgba(12,21,35,.92);color:var(--text);font-size:14px;backdrop-filter:blur(8px)}
+.map-tool:hover{color:var(--cyan);border-color:var(--cyan)}
+.legend{position:absolute;left:15px;top:15px;pointer-events:auto;background:rgba(8,13,24,.9);border:1px solid var(--line);border-radius:9px;padding:10px 12px;backdrop-filter:blur(8px)}
+.legend-title{font:9px var(--mono);color:var(--muted);letter-spacing:1px;margin-bottom:7px}
+.legend-item{font-size:9px;color:#b8c5d9;display:flex;align-items:center;gap:7px;margin:5px 0}
+.legend-item i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.statusbar{height:31px;flex-shrink:0;border-top:1px solid var(--line);background:#0c1422;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font:9px var(--mono);color:var(--muted)}
+.status-left{display:flex;gap:14px}.status-left b{color:var(--green);font-weight:500}
+.panel{border:1px solid var(--line);border-radius:12px;background:rgba(17,27,44,.82);padding:13px;margin-bottom:12px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:11px}
+.panel-head h3{font-size:11px;margin:0;font-weight:800}
+.panel-head small{font:9px var(--mono);color:var(--muted)}
+.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.metric{padding:10px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.018)}
+.metric .value{font-size:20px;font-weight:800;letter-spacing:-1px}
+.metric .label{font:8px var(--mono);letter-spacing:.8px;color:var(--muted);margin-top:4px;text-transform:uppercase}
+.metric .accent{color:var(--cyan)}.metric .purple{color:var(--purple)}
+.loc-line{display:flex;gap:9px;align-items:center}
+.loc-icon{width:30px;height:30px;border-radius:9px;background:rgba(86,224,208,.1);display:grid;place-items:center;color:var(--cyan)}
+.loc-text strong{font-size:10px;display:block}.loc-text small{font:9px var(--mono);color:var(--muted)}
+.assistant{background:linear-gradient(145deg,rgba(108,156,255,.12),rgba(169,139,255,.08));border-color:rgba(169,139,255,.22)}
+.ai-head{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.ai-orb{height:29px;width:29px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,var(--blue),var(--purple));box-shadow:0 0 20px rgba(169,139,255,.2)}
+.ai-head strong{font-size:11px}.ai-head small{display:block;font:8px var(--mono);color:#a99acb;margin-top:2px}
+.ai-status{margin-left:auto;font:8px var(--mono);color:var(--green)}
+.chat-log{height:125px;overflow:auto;padding:2px 0 8px;display:flex;flex-direction:column;gap:8px}
+.chat-msg{font-size:10px;line-height:1.5;padding:8px 9px;border-radius:8px;max-width:95%;background:rgba(8,13,24,.55);color:#bdc9dc}
+.chat-msg.user{align-self:flex-end;background:rgba(86,224,208,.12);color:#d9fffa}
+.ai-input-row{display:flex;gap:6px}
+.ai-input-row input{min-width:0;flex:1;background:#0a1322;border:1px solid var(--line);border-radius:8px;padding:9px;color:var(--text);font-size:10px;outline:none}
+.ai-input-row button{border:0;border-radius:8px;background:var(--purple);color:white;width:34px;font-weight:800}
+.voice-row{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.voice-btn{font-size:9px;color:#c9b9ff;background:rgba(169,139,255,.1);border:1px solid rgba(169,139,255,.25);border-radius:7px;padding:7px 9px}
+.voice-btn.listening{background:rgba(255,113,133,.15);border-color:var(--red);color:#ffb6c1;animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 5px rgba(255,113,133,.08)}}
+.poi-list{display:flex;flex-direction:column;gap:7px;max-height:210px;overflow:auto}
+.poi-item{display:flex;gap:9px;align-items:center;padding:8px;border-radius:8px;background:rgba(255,255,255,.018);border:1px solid transparent;cursor:pointer}
+.poi-item:hover{border-color:var(--line);background:rgba(255,255,255,.04)}
+.poi-emoji{width:29px;height:29px;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.05);font-size:14px}
+.poi-info{min-width:0;flex:1}.poi-info strong{display:block;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.poi-info small{font:8px var(--mono);color:var(--muted)}
+.poi-distance{font:8px var(--mono);color:var(--cyan)}
+.empty{font-size:10px;color:var(--muted);padding:14px;text-align:center}
+.toast-wrap{position:fixed;right:20px;bottom:45px;z-index:5000;display:flex;flex-direction:column;gap:8px}
+.toast{background:#17263a;border:1px solid rgba(86,224,208,.25);border-radius:9px;padding:11px 14px;font-size:10px;box-shadow:var(--shadow);animation:toastIn .25s ease;max-width:300px}
+@keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.leaflet-container{background:#101b2c;font-family:var(--sans)}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#111d30;color:#eaf1ff;border:1px solid rgba(160,184,220,.2);box-shadow:var(--shadow)}
+.leaflet-popup-content{margin:12px 14px;font-family:var(--sans);font-size:11px}
+.popup-title{font-weight:800;font-size:12px;margin-bottom:5px}.popup-meta{color:#93a5c1;font-size:9px;line-height:1.6}
+.popup-action{margin-top:8px;background:rgba(86,224,208,.13);color:var(--cyan);border:1px solid rgba(86,224,208,.25);padding:6px 9px;border-radius:6px;font-size:9px}
+.leaflet-control-attribution{font-size:8px!important;background:rgba(8,13,24,.7)!important;color:#8b9bb4!important}
+.leaflet-control-attribution a{color:#9fc4ff!important}
+.custom-marker{background:transparent;border:0}
+.marker-core{height:27px;width:27px;border:2px solid rgba(255,255,255,.9);border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;box-shadow:0 4px 15px rgba(0,0,0,.35)}
+.marker-core span{transform:rotate(45deg);font-size:12px}
+.user-marker{height:18px;width:18px;border:3px solid white;background:#56e0d0;border-radius:50%;box-shadow:0 0 0 7px rgba(86,224,208,.18),0 0 20px #56e0d0}
+@media(max-width:1100px){.main{grid-template-columns:225px minmax(0,1fr)}.rightbar{display:none}}
+@media(max-width:700px){
+ html,body{overflow:auto}.app{min-height:100%;height:100dvh}.topbar{height:58px;padding:0 12px}.brand{min-width:0}.brand-sub,.top-center{display:none}.top-actions .btn{padding:8px}.main{display:flex;flex-direction:column;overflow:auto}.sidebar{display:none}.workspace{height:calc(100dvh - 89px);min-height:420px;flex-shrink:0}.rightbar{display:block;border:0;border-top:1px solid var(--line);overflow:visible}.rightbar .panel{margin:10px}.workspace-head{height:48px}.map-meta{display:none}.statusbar{height:31px}.coord-box{bottom:10px;left:10px}.legend{top:10px;left:10px}.map-tools{top:10px;right:10px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+ <header class="topbar">
+  <div class="brand">
+   <div class="brand-mark">⌖</div>
+   <div><div class="brand-name">NEXUS <span>GEO</span></div><div class="brand-sub">INTELLIGENT SPATIAL SYSTEM</div></div>
+  </div>
+  <div class="top-center">
+   <div class="pill"><i class="dot"></i> SYSTEM OPERATIONAL</div>
+   <div class="pill">● REST API <span id="apiState">EN ATTENTE</span></div>
+   <div class="pill">◉ <span id="clock">--:--:--</span></div>
+  </div>
+  <div class="top-actions">
+   <button class="icon-btn" title="Recentrer" onclick="centerOnUser()">⌖</button>
+   <button class="btn ghost" onclick="loadNearby()">↻ Actualiser</button>
+   <button class="btn primary" onclick="locateUser()">◎ Me localiser</button>
+  </div>
+ </header>
+
+ <main class="main">
+  <aside class="sidebar">
+   <div class="section-label">Navigation spatiale</div>
+   <div class="search-wrap"><span class="search-icon">⌕</span><input id="placeSearch" placeholder="Rechercher un lieu..." autocomplete="off"><button id="searchGo" style="position:absolute;right:5px;top:5px;border:0;background:var(--panel3);color:var(--cyan);border-radius:6px;padding:6px 9px;font-size:9px">GO</button></div>
+   <div class="section-label">Actions rapides</div>
+   <div class="quick-grid">
+    <button class="quick" onclick="centerOnUser()"><span class="q-icon">◎</span><strong>Ma position</strong><small>Géolocalisation</small></button>
+    <button class="quick" onclick="zoomToPOIs()"><span class="q-icon">⌖</span><strong>Voir les lieux</strong><small>Points d'intérêt</small></button>
+    <button class="quick" onclick="resetView()"><span class="q-icon">◫</span><strong>Vue globale</strong><small>Réinitialiser</small></button>
+    <button class="quick" onclick="toggle3D()"><span class="q-icon">◉</span><strong>Mode 3D</strong><small>Globe terrestre</small></button>
+   </div>
+   <div class="section-label">Filtres cartographiques</div>
+   <div class="filter-list">
+    <button class="filter active" data-filter="all" onclick="setFilter('all',this)"><span class="filter-left">✧ Tous les lieux</span><span class="count" id="count-all">0</span></button>
+    <button class="filter" data-filter="restaurant" onclick="setFilter('restaurant',this)"><span class="filter-left"><i class="cat-dot" style="background:#ffb36b"></i>Restaurants</span><span class="count" id="count-restaurant">0</span></button>
+    <button class="filter" data-filter="cafe" onclick="setFilter('cafe',this)"><span class="filter-left"><i class="cat-dot" style="background:#c59cff"></i>Cafés</span><span class="count" id="count-cafe">0</span></button>
+    <button class="filter" data-filter="culture" onclick="setFilter('culture',this)"><span class="filter-left"><i class="cat-dot" style="background:#6c9cff"></i>Culture</span><span class="count" id="count-culture">0</span></button>
+    <button class="filter" data-filter="nature" onclick="setFilter('nature',this)"><span class="filter-left"><i class="cat-dot" style="background:#70e0a1"></i>Nature</span><span class="count" id="count-nature">0</span></button>
+    <button class="filter" data-filter="shop" onclick="setFilter('shop',this)"><span class="filter-left"><i class="cat-dot" style="background:#56e0d0"></i>Commerces</span><span class="count" id="count-shop">0</span></button>
+   </div>
+   <div class="section-label">Rayon de recherche</div>
+   <div class="range-row"><span>Distance maximale</span><b id="radiusLabel" style="color:var(--cyan);font:10px var(--mono)">5 km</b></div>
+   <input id="radiusRange" type="range" min="1" max="30" value="5" oninput="changeRadius(this.value)">
+   <div class="mini-card"><h4>✦ NEXUS Intelligence</h4><p>Explorez votre environnement, interrogez la carte en langage naturel ou utilisez la commande vocale pour piloter votre expérience.</p></div>
+  </aside>
+
+  <section class="workspace">
+   <div class="workspace-head">
+    <div class="view-tabs">
+     <button class="tab active" id="tab2d" onclick="show2D()">▦ CARTE 2D</button>
+     <button class="tab" id="tab3d" onclick="toggle3D()">◉ GLOBE 3D</button>
+    </div>
+    <div class="map-meta">PROJECTION <span>WGS 84</span> · MODE <span id="viewMode">2D / INTERACTIF</span></div>
+   </div>
+   <div class="map-stage">
+    <div id="map"></div>
+    <div id="globe"></div>
+    <div class="map-overlay">
+     <div class="legend">
+      <div class="legend-title">LÉGENDE / POI</div>
+      <div class="legend-item"><i style="background:#ffb36b"></i> Gastronomie</div>
+      <div class="legend-item"><i style="background:#6c9cff"></i> Culture & loisirs</div>
+      <div class="legend-item"><i style="background:#70e0a1"></i> Nature</div>
+      <div class="legend-item"><i style="background:#56e0d0"></i> Services & commerces</div>
+     </div>
+     <div class="map-tools">
+      <button class="map-tool" title="Zoom avant" onclick="mapZoom(1)">＋</button>
+      <button class="map-tool" title="Zoom arrière" onclick="mapZoom(-1)">－</button>
+      <button class="map-tool" title="Ma position" onclick="centerOnUser()">◎</button>
+      <button class="map-tool" title="Changer de fond" onclick="cycleLayer()">▧</button>
+     </div>
+     <div class="coord-box">LAT <b id="latRead">43.636</b> &nbsp; LNG <b id="lngRead">7.006</b><br>ZOOM <b id="zoomRead">13</b> · <span id="sourceRead">FALLBACK</span></div>
+    </div>
+   </div>
+   <div class="statusbar">
+    <div class="status-left"><span>● <b id="connectionStatus">CONNECTÉ</b></span><span id="dataStatus">DONNÉES LOCALES</span><span id="poiStatus">0 POINTS</span></div>
+    <span>NEXUS GEO v1.0.0 · OPEN DATA</span>
+   </div>
+  </section>
+
+  <aside class="sidebar rightbar">
+   <div class="section-label">Vue d'ensemble</div>
+   <div class="panel">
+    <div class="panel-head"><h3>Indicateurs spatiaux</h3><small>LIVE DATA</small></div>
+    <div class="metric-grid">
+     <div class="metric"><div class="value accent" id="metricPois">00</div><div class="label">Points visibles</div></div>
+     <div class="metric"><div class="value purple" id="metricRadius">5<span style="font-size:11px"> km</span></div><div class="label">Rayon actif</div></div>
+     <div class="metric"><div class="value" id="metricZoom">13</div><div class="label">Niveau zoom</div></div>
+     <div class="metric"><div class="value" id="metricSource">DEMO</div><div class="label">Source données</div></div>
+    </div>
+   </div>
+   <div class="panel">
+    <div class="panel-head"><h3>Position utilisateur</h3><small id="geoBadge">FALLBACK</small></div>
+    <div class="loc-line"><div class="loc-icon">◎</div><div class="loc-text"><strong id="userPlace">Valbonne, France (démo)</strong><small id="userCoords">43.6360, 7.0060</small></div></div>
+    <button class="btn" style="width:100%;margin-top:12px" onclick="locateUser()">Actualiser ma position</button>
+   </div>
+   <div class="panel assistant">
+    <div class="ai-head"><div class="ai-orb">✧</div><div><strong>NEXUS AI Assistant</strong><small>SPATIAL COMMAND ENGINE</small></div><span class="ai-status">● READY</span></div>
+    <div class="chat-log" id="chatLog">
+     <div class="chat-msg">Bonjour ! Je peux piloter la carte. Essayez : « montre les restaurants », « zoome », « où suis-je ? » ou « passe en 3D ».</div>
+    </div>
+    <div class="ai-input-row"><input id="aiInput" placeholder="Donnez une instruction..." onkeydown="if(event.key==='Enter')sendAI()"><button onclick="sendAI()">➤</button></div>
+    <div class="voice-row"><span style="font-size:9px;color:var(--muted)">Commande vocale · FR</span><button class="voice-btn" id="voiceBtn" onclick="toggleVoice()">🎙 Parler</button></div>
+   </div>
+   <div class="panel">
+    <div class="panel-head"><h3>Points à proximité</h3><small id="listCount">0 RÉSULTAT</small></div>
+    <div class="poi-list" id="poiList"><div class="empty">Chargement des points d'intérêt…</div></div>
+   </div>
+  </aside>
+ </main>
+</div>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- Librairies -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+ integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+
+<script>
+"use strict";
+
+/* ============================================================
+   NEXUS GEO — application cartographique 2D / 3D
+   Dépendances : Leaflet, MarkerCluster, Three.js
+   API publique : Overpass (données OpenStreetMap)
+   ============================================================ */
+
+// Configuration générale
+const CONFIG = {
+  fallback: { lat: 43.636, lng: 7.006, label: "Valbonne, France (démo)" },
+  defaultZoom: 13,
+  radiusKm: 5,
+  overpassEndpoints: [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter"
+  ],
+  requestTimeout: 12000
+};
+
+const CATEGORY = {
+  restaurant: { label:"Restaurant", emoji:"🍽️", color:"#ffb36b" },
+  cafe:       { label:"Café", emoji:"☕", color:"#c59cff" },
+  culture:    { label:"Culture", emoji:"🏛️", color:"#6c9cff" },
+  nature:     { label:"Nature", emoji:"🌳", color:"#70e0a1" },
+  shop:       { label:"Commerce", emoji:"🛍️", color:"#56e0d0" },
+  other:      { label:"Autre", emoji:"📍", color:"#9aaac3" }
+};
+
+// Jeu de données de secours : disponible même sans réseau.
+const FALLBACK_POIS = [
+ {id:"demo-1",name:"Gare de Sophia Antipolis",lat:43.6156,lng:7.0578,category:"culture",type:"transport",description:"Pôle de transport et de mobilité."},
+ {id:"demo-2",name:"Place Méjane",lat:43.6228,lng:7.0492,category:"culture",type:"place",description:"Place centrale du quartier de Garbejaïre."},
+ {id:"demo-3",name:"Restaurant Les Arcades",lat:43.6410,lng:7.0081,category:"restaurant",type:"restaurant",description:"Exemple de point de restauration."},
+ {id:"demo-4",name:"Café du Village",lat:43.6390,lng:7.0072,category:"cafe",type:"cafe",description:"Exemple de café à proximité."},
+ {id:"demo-5",name:"Abbaye de Valbonne",lat:43.6402,lng:7.0088,category:"culture",type:"monastery",description:"Patrimoine historique de Valbonne."},
+ {id:"demo-6",name:"Place des Arcades",lat:43.6400,lng:7.0080,category:"culture",type:"square",description:"Cœur historique de Valbonne."},
+ {id:"demo-7",name:"Parc de la Valmasque",lat:43.6250,lng:7.0350,category:"nature",type:"park",description:"Espace naturel et sentiers de promenade."},
+ {id:"demo-8",name:"Forêt de la Valmasque",lat:43.6180,lng:7.0300,category:"nature",type:"forest",description:"Zone boisée et espace de détente."},
+ {id:"demo-9",name:"Centre commercial",lat:43.6220,lng:7.0520,category:"shop",type:"mall",description:"Zone de commerces et de services."},
+ {id:"demo-10",name:"Médiathèque Colette",lat:43.6220,lng:7.0490,category:"culture",type:"library",description:"Équipement culturel."},
+ {id:"demo-11",name:"Boulangerie du Centre",lat:43.6385,lng:7.0065,category:"shop",type:"bakery",description:"Exemple de commerce de proximité."},
+ {id:"demo-12",name:"Jardin public",lat:43.6420,lng:7.0110,category:"nature",type:"garden",description:"Espace vert de démonstration."}
+];
+
+let map, markerCluster, userMarker, accuracyCircle, poiMarkers = [];
+let userPosition = {...CONFIG.fallback};
+let userAccuracy = null;
+let pois = [];
+let activeFilter = "all";
+let radiusKm = CONFIG.radiusKm;
+let dataSource = "DEMO";
+let layerIndex = 0;
+let currentView = "2d";
+let watchId = null;
+let recognition = null;
+let isListening = false;
+let globeScene, globeCamera, globeRenderer, globeGroup, globeAnimation;
+let lastGlobeSize = {w:0,h:0};
+
+const $ = id => document.getElementById(id);
+
+// Initialisation
+document.addEventListener("DOMContentLoaded", () => {
+  initMap();
+  initClock();
+  initGlobe();
+  updateUserUI();
+  setPois(FALLBACK_POIS, "DEMO");
+  locateUser(false);
+  loadNearby();
+  bindEvents();
+});
+
+function initMap(){
+  map = L.map("map", {zoomControl:false,preferCanvas:true}).setView([CONFIG.fallback.lat,CONFIG.fallback.lng],CONFIG.defaultZoom);
+  const layers = [
+    // Fond standard officiel OpenStreetMap : aucune clé API requise.
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{
+      maxZoom:19,
+      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'
+    }),
+    // Fond satellite facultatif (service Esri, conditions propres au fournisseur).
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{
+      maxZoom:19,
+      attribution:'Tiles &copy; Esri'
+    })
+  ];
+  window.baseLayers = layers;
+  layerIndex = 0;
+  layers[0].addTo(map);
+  markerCluster = L.markerClusterGroup({showCoverageOnHover:false,spiderfyOnMaxZoom:true,chunkedLoading:true});
+  map.addLayer(markerCluster);
+  map.on("moveend zoomend",updateMapReadout);
+  map.on("click",e=>toast(`Position sélectionnée : ${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`));
+  updateMapReadout();
+}
+
+function bindEvents(){
+  $("searchGo").addEventListener("click",searchPlace);
+  $("placeSearch").addEventListener("keydown",e=>{if(e.key==="Enter")searchPlace()});
+  $("radiusRange").addEventListener("change",()=>refreshVisible());
+  window.addEventListener("resize",()=>{if(currentView==="3d")resizeGlobe()});
+}
+
+function initClock(){
+  const tick=()=>{$("clock").textContent=new Date().toLocaleTimeString("fr-FR",{hour12:false})};
+  tick();setInterval(tick,1000);
+}
+
+// Géolocalisation HTML5 : succès, refus, erreur et timeout.
+function locateUser(showMessage=true){
+  if(!navigator.geolocation){
+    geoFallback("La géolocalisation n'est pas prise en charge par ce navigateur.");
+    return;
+  }
+  $("geoBadge").textContent="RECHERCHE…";
+  $("connectionStatus").textContent="LOCALISATION";
+  if(showMessage)toast("Demande de géolocalisation envoyée…");
+  navigator.geolocation.getCurrentPosition(
+    position=>{
+      userPosition={lat:position.coords.latitude,lng:position.coords.longitude,label:"Position actuelle"};
+      userAccuracy=position.coords.accuracy;
+      updateUserUI("GPS");
+      updateUserMarker();
+      map.setView([userPosition.lat,userPosition.lng],15);
+      $("sourceRead").textContent="GPS";
+      $("connectionStatus").textContent="GPS ACTIF";
+      toast(`Position obtenue · précision ±${Math.round(userAccuracy)} m`);
+      loadNearby();
+    },
+    error=>{
+      const messages={
+        1:"Permission refusée : activez la localisation dans les paramètres du navigateur.",
+        2:"Position indisponible : le signal GPS ou réseau n'a pas pu être déterminé.",
+        3:"Délai dépassé : la géolocalisation a expiré."
+      };
+      geoFallback(messages[error.code]||"Erreur inconnue de géolocalisation.");
+    },
+    {enableHighAccuracy:true,timeout:12000,maximumAge:30000}
+  );
+}
+function geoFallback(message){
+  userPosition={...CONFIG.fallback};userAccuracy=null;
+  updateUserUI("FALLBACK");updateUserMarker();
+  $("geoBadge").textContent="DÉMO";
+  $("connectionStatus").textContent="MODE DÉMO";
+  $("sourceRead").textContent="FALLBACK";
+  if(message)toast(message+" Position de démonstration activée.");
+}
+function updateUserMarker(){
+  if(!map)return;
+  if(userMarker)map.removeLayer(userMarker);
+  if(accuracyCircle)map.removeLayer(accuracyCircle);
+  const icon=L.divIcon({className:"custom-marker",html:'<div class="user-marker"></div>',iconSize:[18,18],iconAnchor:[9,9]});
+  userMarker=L.marker([userPosition.lat,userPosition.lng],{icon,zIndexOffset:1000}).addTo(map).bindPopup(`<div class="popup-title">◎ Votre position</div><div class="popup-meta">${userPosition.lat.toFixed(5)}, ${userPosition.lng.toFixed(5)}<br>${userAccuracy?`Précision GPS : ±${Math.round(userAccuracy)} m`:"Position de démonstration"}</div>`);
+  if(userAccuracy)accuracyCircle=L.circle([userPosition.lat,userPosition.lng],{radius:userAccuracy,color:"#56e0d0",fillColor:"#56e0d0",fillOpacity:.08,weight:1}).addTo(map);
+}
+function updateUserUI(mode="FALLBACK"){
+  $("userPlace").textContent=userPosition.label||"Position actuelle";
+  $("userCoords").textContent=`${userPosition.lat.toFixed(5)}, ${userPosition.lng.toFixed(5)}`;
+  $("geoBadge").textContent=mode;
+  $("latRead").textContent=userPosition.lat.toFixed(3);
+  $("lngRead").textContent=userPosition.lng.toFixed(3);
+}
+function centerOnUser(){if(currentView==="3d")show2D();map.setView([userPosition.lat,userPosition.lng],15);if(userMarker)userMarker.openPopup();toast("Carte recentrée sur votre position.");}
+function startWatching(){
+  if(!navigator.geolocation)return;
+  if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;toast("Suivi GPS arrêté.");return}
+  watchId=navigator.geolocation.watchPosition(p=>{
+    userPosition={lat:p.coords.latitude,lng:p.coords.longitude,label:"Position suivie"};
+    userAccuracy=p.coords.accuracy;updateUserUI("SUIVI GPS");updateUserMarker();
+  },e=>toast("Suivi GPS interrompu : "+e.message),{enableHighAccuracy:true,maximumAge:5000});
+  toast("Suivi GPS en temps réel activé.");
+}
+
+// API REST Overpass : points d'intérêt OpenStreetMap.
+function buildOverpassQuery(lat,lng,radiusMeters){
+  return `[out:json][timeout:15];(
+    node(around:${radiusMeters},${lat},${lng})[amenity~"restaurant|fast_food|food_court"];
+    node(around:${radiusMeters},${lat},${lng})[amenity~"cafe|library|arts_centre|theatre|cinema"];
+    node(around:${radiusMeters},${lat},${lng})[tourism~"museum|attraction|viewpoint|gallery"];
+    node(around:${radiusMeters},${lat},${lng})[leisure~"park|garden|nature_reserve"];
+    node(around:${radiusMeters},${lat},${lng})[shop];
+    way(around:${radiusMeters},${lat},${lng})[leisure~"park|garden"];
+    way(around:${radiusMeters},${lat},${lng})[tourism~"museum|attraction"];
+  );out center tags;`;
+}
+async function loadNearby(){
+  $("apiState").textContent="REQUÊTE…";
+  $("dataStatus").textContent="INTERROGATION OVERPASS";
+  const query=buildOverpassQuery(userPosition.lat,userPosition.lng,Math.round(radiusKm*1000));
+  let lastError=null;
+  for(const endpoint of CONFIG.overpassEndpoints){
+    try{
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),CONFIG.requestTimeout);
+      const response=await fetch(endpoint,{method:"POST",body:query,signal:controller.signal,headers:{"Content-Type":"text/plain;charset=UTF-8"}});
+      clearTimeout(timeout);
+      if(!response.ok)throw new Error(`HTTP ${response.status}`);
+      const json=await response.json();
+      const parsed=parseOverpass(json);
+      if(parsed.length===0)throw new Error("Aucun résultat retourné par l'API");
+      setPois(parsed,"OVERPASS");
+      $("apiState").textContent="EN LIGNE";
+      $("dataStatus").textContent="OPENSTREETMAP / OVERPASS";
+      $("connectionStatus").textContent="API CONNECTÉE";
+      return;
+    }catch(error){lastError=error}
+  }
+  console.warn("Overpass indisponible :",lastError);
+  // Les données de démonstration restent disponibles si l'API échoue.
+  setPois(FALLBACK_POIS,"DEMO");
+  $("apiState").textContent="HORS LIGNE";
+  $("dataStatus").textContent="MODE SECOURS LOCAL";
+  $("connectionStatus").textContent="MODE SECOURS";
+  toast("API indisponible : jeu de données local chargé.");
+}
+function parseOverpass(json){
+  return (json.elements||[]).map(el=>{
+    const t=el.tags||{},lat=el.lat??el.center?.lat,lng=el.lon??el.center?.lon;
+    if(!Number.isFinite(lat)||!Number.isFinite(lng))return null;
+    const category=classifyTags(t);
+    return {id:`osm-${el.type}-${el.id}`,name:t.name||t.brand||t.operator||"Lieu sans nom",lat,lng,category,type:t.amenity||t.tourism||t.leisure||t.shop||el.type,description:describeTags(t),tags:t};
+  }).filter(Boolean);
+}
+function classifyTags(t){
+  if(t.amenity==="restaurant"||t.amenity==="fast_food"||t.amenity==="food_court")return "restaurant";
+  if(t.amenity==="cafe"||t.amenity==="bar"||t.amenity==="pub")return "cafe";
+  if(t.tourism||t.amenity==="library"||t.amenity==="theatre"||t.amenity==="cinema"||t.amenity==="arts_centre")return "culture";
+  if(t.leisure==="park"||t.leisure==="garden"||t.leisure==="nature_reserve"||t.landuse==="forest")return "nature";
+  if(t.shop)return "shop";
+  return "other";
+}
+function describeTags(t){
+  return Object.entries(t).filter(([k,v])=>["amenity","tourism","leisure","shop","cuisine","opening_hours","website"].includes(k)&&v).map(([k,v])=>`${k} : ${v}`).join(" · ")||"Donnée OpenStreetMap";
+}
+
+// Affichage, filtres et distances.
+function setPois(data,source){
+  pois=data;dataSource=source;
+  renderMarkers();refreshVisible();updateCounters();
+  $("metricSource").textContent=source;
+  $("poiStatus").textContent=`${pois.length} POINTS`;
+  $("metricPois").textContent=String(getVisiblePois().length).padStart(2,"0");
+}
+function getVisiblePois(){
+  return pois.filter(p=>(activeFilter==="all"||p.category===activeFilter)&&distanceKm(userPosition,p)<=radiusKm);
+}
+function renderMarkers(){
+  markerCluster.clearLayers();poiMarkers=[];
+  pois.forEach(p=>{
+    const cat=CATEGORY[p.category]||CATEGORY.other;
+    const icon=L.divIcon({className:"custom-marker",html:`<div class="marker-core" style="background:${cat.color}"><span>${cat.emoji}</span></div>`,iconSize:[27,34],iconAnchor:[13,32]});
+    const marker=L.marker([p.lat,p.lng],{icon});
+    marker.bindPopup(`<div class="popup-title">${escapeHTML(p.name)}</div><div class="popup-meta">${cat.label} · ${escapeHTML(p.type||"Lieu")}<br>${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}<br>${escapeHTML(p.description||"Point d'intérêt OpenStreetMap")}<br><b style="color:#56e0d0">${formatDistance(distanceKm(userPosition,p))} de votre position</b></div><button class="popup-action" onclick="window.nexusRouteTo('${String(p.id).replace(/'/g,"")}')">Centrer sur ce lieu ↗</button>`);
+    marker.poi=p;poiMarkers.push(marker);
+  });
+  markerCluster.addLayers(poiMarkers);
+}
+window.nexusRouteTo=id=>{const p=pois.find(x=>x.id===id);if(p){show2D();map.setView([p.lat,p.lng],17);}};
+function refreshVisible(){
+  poiMarkers.forEach(m=>{
+    const p=m.poi;
+    const visible=(activeFilter==="all"||p.category===activeFilter)&&distanceKm(userPosition,p)<=radiusKm;
+    if(visible){if(!markerCluster.hasLayer(m))markerCluster.addLayer(m)}
+    else if(markerCluster.hasLayer(m))markerCluster.removeLayer(m);
+  });
+  const visible=getVisiblePois().sort((a,b)=>distanceKm(userPosition,a)-distanceKm(userPosition,b));
+  $("metricPois").textContent=String(visible.length).padStart(2,"0");
+  $("listCount").textContent=`${visible.length} RÉSULTAT${visible.length>1?"S":""}`;
+  $("poiStatus").textContent=`${visible.length} POINTS`;
+  renderPoiList(visible);
+}
+function renderPoiList(items){
+  const list=$("poiList");
+  if(!items.length){list.innerHTML='<div class="empty">Aucun lieu dans ce filtre ou ce rayon.</div>';return}
+  list.innerHTML=items.slice(0,30).map(p=>{
+    const c=CATEGORY[p.category]||CATEGORY.other;
+    return `<div class="poi-item" data-id="${escapeHTML(p.id)}" tabindex="0"><div class="poi-emoji">${c.emoji}</div><div class="poi-info"><strong>${escapeHTML(p.name)}</strong><small>${c.label} · ${escapeHTML(p.type||"Lieu")}</small></div><div class="poi-distance">${formatDistance(distanceKm(userPosition,p))}</div></div>`;
+  }).join("");
+  list.querySelectorAll(".poi-item").forEach(el=>{
+    const action=()=>{const p=pois.find(x=>x.id===el.dataset.id);if(p){show2D();map.setView([p.lat,p.lng],17);const m=poiMarkers.find(x=>x.poi.id===p.id);if(m)m.openPopup();}};
+    el.addEventListener("click",action);el.addEventListener("keydown",e=>{if(e.key==="Enter")action()});
+  });
+}
+function updateCounters(){
+  $("count-all").textContent=pois.length;
+  Object.keys(CATEGORY).forEach(cat=>{const el=$("count-"+cat);if(el)el.textContent=pois.filter(p=>p.category===cat).length});
+}
+function setFilter(filter,button){
+  activeFilter=filter;
+  document.querySelectorAll(".filter").forEach(b=>b.classList.toggle("active",b.dataset.filter===filter));
+  refreshVisible();toast(filter==="all"?"Tous les lieux affichés.":`Filtre activé : ${CATEGORY[filter]?.label||filter}.`);
+}
+function changeRadius(value){radiusKm=Number(value);$("radiusLabel").textContent=`${radiusKm} km`;$("metricRadius").innerHTML=`${radiusKm}<span style="font-size:11px"> km</span>`;refreshVisible()}
+function zoomToPOIs(){
+  const items=getVisiblePois();
+  if(!items.length){toast("Aucun point à afficher.");return}
+  show2D();
+  const bounds=L.latLngBounds(items.map(p=>[p.lat,p.lng]));
+  if(userPosition)bounds.extend([userPosition.lat,userPosition.lng]);
+  map.fitBounds(bounds.pad(.18),{maxZoom:16});
+}
+function resetView(){show2D();map.setView([CONFIG.fallback.lat,CONFIG.fallback.lng],CONFIG.defaultZoom);activeFilter="all";document.querySelectorAll(".filter").forEach(b=>b.classList.toggle("active",b.dataset.filter==="all"));refreshVisible();toast("Vue initiale restaurée.");}
+function mapZoom(delta){if(currentView!=="2d")show2D();map.setZoom(map.getZoom()+delta)}
+function cycleLayer(){
+  if(currentView!=="2d")show2D();
+  map.removeLayer(window.baseLayers[layerIndex]);layerIndex=(layerIndex+1)%window.baseLayers.length;window.baseLayers[layerIndex].addTo(map);
+  toast(["Fond OpenStreetMap","Vue satellite Esri"][layerIndex]);
+}
+function updateMapReadout(){
+  if(!map)return;const c=map.getCenter(),z=map.getZoom();
+  $("latRead").textContent=c.lat.toFixed(3);$("lngRead").textContent=c.lng.toFixed(3);$("zoomRead").textContent=z;
+  $("metricZoom").textContent=z;
+}
+function distanceKm(a,b){
+  const R=6371,rad=x=>x*Math.PI/180;
+  const dLat=rad(b.lat-a.lat),dLng=rad(b.lng-a.lng);
+  const x=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLng/2)**2;
+  return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+}
+function formatDistance(km){return km<1?`${Math.round(km*1000)} m`:`${km.toFixed(1)} km`}
+
+// Recherche de lieu via Nominatim (géocodage public).
+async function searchPlace(){
+  const q=$("placeSearch").value.trim();if(!q)return;
+  $("searchGo").textContent="…";
+  try{
+    const url=`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(q)}`;
+    const r=await fetch(url,{headers:{"Accept-Language":"fr"}});
+    if(!r.ok)throw new Error("Service de recherche indisponible");
+    const results=await r.json();if(!results.length)throw new Error("Lieu introuvable");
+    const p=results[0];const lat=Number(p.lat),lng=Number(p.lon);
+    map.setView([lat,lng],15);
+    toast(`Lieu trouvé : ${p.display_name.split(",").slice(0,2).join(",")}`);
+  }catch(e){toast(e.message||"Erreur de recherche.")}finally{$("searchGo").textContent="GO"}
+}
+
+// Three.js : globe 3D avec points géographiques.
+function initGlobe(){
+  const host=$("globe");
+  // Si Three.js ou WebGL est indisponible, on affiche un globe de secours plutôt qu'un écran vide.
+  const showFallback=(message)=>{
+    host.innerHTML='<div class="globe-fallback"><div class="planet"></div><div class="fallback-label">GLOBE 3D · MODE COMPATIBILITÉ</div></div>';
+    host.dataset.fallback="true";
+    if(message) console.warn("Globe 3D :",message);
+  };
+  if(!window.THREE){
+    // Chargement robuste de Three.js depuis deux CDN publics (version classique UMD).
+    // Le script est chargé avant de relancer l'initialisation du globe.
+    if(host.dataset.threeLoading === "true") return;
+    host.dataset.threeLoading = "true";
+    host.innerHTML='<div class="globe-fallback"><div class="planet"></div><div class="fallback-label">CHARGEMENT DU GLOBE 3D…</div></div>';
+    const sources = [
+      "https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js",
+      "https://unpkg.com/three@0.152.2/build/three.min.js"
+    ];
+    const loadSource = (index) => new Promise((resolve, reject) => {
+      if(window.THREE){resolve();return;}
+      if(index >= sources.length){reject(new Error("Impossible de charger Three.js depuis les CDN disponibles."));return;}
+      const script=document.createElement("script");
+      script.src=sources[index];
+      script.async=true;
+      script.crossOrigin="anonymous";
+      script.onload=()=>window.THREE?resolve():loadSource(index+1).then(resolve,reject);
+      script.onerror=()=>{script.remove();loadSource(index+1).then(resolve,reject);};
+      document.head.appendChild(script);
+    });
+    loadSource(0).then(()=>{
+      host.dataset.threeLoading="false";
+      host.innerHTML="";
+      initGlobe();
+      if(currentView==="3d") requestAnimationFrame(()=>{resizeGlobe();if(globeRenderer)globeRenderer.render(globeScene,globeCamera);});
+    }).catch(error=>{
+      host.dataset.threeLoading="false";
+      showFallback(error.message+" Vérifiez votre connexion ou le blocage des CDN.");
+    });
+    return;
+  }
+  try{
+    globeScene=new THREE.Scene();
+    globeCamera=new THREE.PerspectiveCamera(42,1,.1,100);
+    globeCamera.position.set(0,0,3.35);
+    globeRenderer=new THREE.WebGLRenderer({antialias:true,alpha:true, powerPreference:"low-power"});
+    globeRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+    host.appendChild(globeRenderer.domElement);
+    globeScene.add(new THREE.AmbientLight(0x9dbbdf,1.5));
+    const light=new THREE.DirectionalLight(0xffffff,2.1);light.position.set(4,3,5);globeScene.add(light);
+    globeGroup=new THREE.Group();globeScene.add(globeGroup);
+    const geometry=new THREE.SphereGeometry(1,64,64);
+    const material=new THREE.MeshPhongMaterial({color:0x1b4770,emissive:0x07192b,shininess:24,specular:0x527b9e});
+    globeGroup.add(new THREE.Mesh(geometry,material));
+    const gridMat=new THREE.LineBasicMaterial({color:0x4b8db0,transparent:true,opacity:.27});
+    for(let lat=-75;lat<=75;lat+=15){const points=[];for(let lon=0;lon<=360;lon+=3)points.push(geoToVector(lat,lon,1.003));globeGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),gridMat));}
+    for(let lon=0;lon<360;lon+=15){const points=[];for(let lat=-90;lat<=90;lat+=3)points.push(geoToVector(lat,lon,1.003));globeGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),gridMat));}
+    const glow=new THREE.Mesh(new THREE.SphereGeometry(1.035,48,48),new THREE.MeshBasicMaterial({color:0x3e9ee0,transparent:true,opacity:.055,side:THREE.BackSide}));globeGroup.add(glow);
+    const animate=()=>{
+      globeAnimation=requestAnimationFrame(animate);
+      if(currentView==="3d"&&globeRenderer&&globeGroup){globeGroup.rotation.y+=.0008;globeRenderer.render(globeScene,globeCamera);}
+    };
+    animate();
+    let dragging=false,px=0,py=0;
+    globeRenderer.domElement.addEventListener("pointerdown",e=>{dragging=true;px=e.clientX;py=e.clientY;globeRenderer.domElement.setPointerCapture(e.pointerId)});
+    globeRenderer.domElement.addEventListener("pointermove",e=>{if(!dragging)return;globeGroup.rotation.y+=(e.clientX-px)*.005;globeGroup.rotation.x+=(e.clientY-py)*.005;px=e.clientX;py=e.clientY});
+    globeRenderer.domElement.addEventListener("pointerup",()=>dragging=false);
+    globeRenderer.domElement.addEventListener("pointercancel",()=>dragging=false);
+    globeRenderer.domElement.addEventListener("wheel",e=>{globeCamera.position.z=Math.max(1.7,Math.min(6,globeCamera.position.z+e.deltaY*.003))},{passive:true});
+    resizeGlobe();
+  }catch(error){
+    console.error(error);
+    if(globeRenderer){globeRenderer.dispose();globeRenderer=null;}
+    host.innerHTML="";showFallback(error.message||"WebGL indisponible");
+  }
+}
+function geoToVector(lat,lon,r=1){
+  const phi=(90-lat)*Math.PI/180,theta=(lon+180)*Math.PI/180;
+  return new THREE.Vector3(-r*Math.sin(phi)*Math.cos(theta),r*Math.cos(phi),r*Math.sin(phi)*Math.sin(theta));
+}
+function resizeGlobe(){
+  if(!globeRenderer||!globeCamera)return;
+  const host=$("globe"),w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
+  globeRenderer.setSize(w,h);globeCamera.aspect=w/h;globeCamera.updateProjectionMatrix();lastGlobeSize={w,h};
+}
+function refreshGlobePoints(){
+  if(!globeGroup)return;
+  globeGroup.children.filter(o=>o.userData.poiDot).forEach(o=>globeGroup.remove(o));
+  getVisiblePois().forEach(p=>{
+    const c=CATEGORY[p.category]||CATEGORY.other;
+    const color=new THREE.Color(c.color);
+    const dot=new THREE.Mesh(new THREE.SphereGeometry(.012,10,10),new THREE.MeshBasicMaterial({color}));
+    dot.position.copy(geoToVector(p.lat,p.lng,1.018));dot.userData.poiDot=true;globeGroup.add(dot);
+  });
+  const userDot=new THREE.Mesh(new THREE.SphereGeometry(.019,12,12),new THREE.MeshBasicMaterial({color:0x56e0d0}));
+  userDot.position.copy(geoToVector(userPosition.lat,userPosition.lng,1.025));userDot.userData.poiDot=true;globeGroup.add(userDot);
+}
+function toggle3D(){
+  if(currentView==="3d"){show2D();return;}
+  currentView="3d";$("globe").classList.add("active");$("map").style.visibility="hidden";
+  $("tab3d").classList.add("active");$("tab2d").classList.remove("active");$("viewMode").textContent="3D / GLOBE";
+  requestAnimationFrame(()=>{resizeGlobe();if(globeRenderer&&globeScene&&globeCamera)globeRenderer.render(globeScene,globeCamera);});
+  refreshGlobePoints();toast("Globe 3D activé · glissez pour faire tourner.");
+}
+function show2D(){currentView="2d";$("globe").classList.remove("active");$("map").style.visibility="visible";$("tab2d").classList.add("active");$("tab3d").classList.remove("active");$("viewMode").textContent="2D / INTERACTIF";setTimeout(()=>map.invalidateSize(),50);}
+
+// Assistant conversationnel : moteur local d'intentions (sans clé API).
+function addChat(text,type="bot"){
+  const log=$("chatLog"),el=document.createElement("div");el.className=`chat-msg ${type}`;el.textContent=text;log.appendChild(el);log.scrollTop=log.scrollHeight;
+}
+function sendAI(){
+  const input=$("aiInput"),text=input.value.trim();if(!text)return;
+  input.value="";addChat(text,"user");handleIntent(text);
+}
+function normalize(s){return s.toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g,"")}
+function handleIntent(raw){
+  const t=normalize(raw);
+  let reply="Je n'ai pas identifié cette commande. Essayez « zoome », « affiche les cafés », « passe en 3D », « ma position » ou « réinitialise la carte ».";
+  if(/(bonjour|salut|hello)/.test(t)){reply="Bonjour ! Je suis NEXUS, votre assistant cartographique. Donnez-moi une destination ou une action à effectuer."}
+  else if(/(3d|globe|terre|spherique)/.test(t)){toggle3D();reply="Mode globe 3D activé. Vous pouvez faire tourner la Terre avec votre souris ou votre doigt."}
+  else if(/(2d|carte plate|retour carte)/.test(t)){show2D();reply="Retour à la carte 2D."}
+  else if(/(position|ou suis|ou se trouve|localise moi|ma geolocalisation)/.test(t)){centerOnUser();reply=`Vous êtes repéré à ${userPosition.lat.toFixed(4)}, ${userPosition.lng.toFixed(4)}. ${userAccuracy?`Précision GPS : environ ${Math.round(userAccuracy)} mètres.`:"Position de démonstration actuellement utilisée."}`}
+  else if(/(restaurant|manger|restauration)/.test(t)){setFilter("restaurant",document.querySelector('[data-filter="restaurant"]'));show2D();zoomToPOIs();reply="J'affiche les restaurants dans le rayon de recherche. Les distances sont calculées depuis votre position."}
+  else if(/(cafe|cafes|café|cafés)/.test(t)){setFilter("cafe",document.querySelector('[data-filter="cafe"]'));show2D();zoomToPOIs();reply="Voici les cafés disponibles autour de vous."}
+  else if(/(parc|nature|foret|forêt|jardin)/.test(t)){setFilter("nature",document.querySelector('[data-filter="nature"]'));show2D();zoomToPOIs();reply="Filtre Nature activé : parcs, jardins et espaces naturels."}
+  else if(/(culture|musee|musée|monument|theatre|théâtre)/.test(t)){setFilter("culture",document.querySelector('[data-filter="culture"]'));show2D();zoomToPOIs();reply="Les lieux culturels sont maintenant affichés."}
+  else if(/(commerce|boutique|magasin|shopping)/.test(t)){setFilter("shop",document.querySelector('[data-filter="shop"]'));show2D();zoomToPOIs();reply="Filtre commerces activé."}
+  else if(/(tout|tous les lieux|reinitial|réinitial|reset|vue globale)/.test(t)){resetView();reply="La carte a été réinitialisée. Tous les points sont de nouveau visibles."}
+  else if(/(zoom|rapproche|plus pres|plus près)/.test(t)){show2D();map.setZoom(Math.min(19,map.getZoom()+2));reply="Zoom avant effectué."}
+  else if(/(dezoom|dézoom|eloigne|éloigne|moins pres|moins près)/.test(t)){show2D();map.setZoom(Math.max(3,map.getZoom()-2));reply="Zoom arrière effectué."}
+  else if(/(actualise|actualiser|rafraich|rafraîch|cherche les lieux)/.test(t)){loadNearby();reply="Je lance une nouvelle recherche de points d'intérêt via OpenStreetMap."}
+  else if(/(satellite|fond de carte|changer de fond|sombre)/.test(t)){cycleLayer();reply="Le fond cartographique a été changé."}
+  else if(/(suivi gps|trace moi|tracking)/.test(t)){startWatching();reply="Le suivi GPS a été basculé."}
+  else if(/(distance|loin|proche|proximite|proximité)/.test(t)){const near=getVisiblePois().sort((a,b)=>distanceKm(userPosition,a)-distanceKm(userPosition,b))[0];reply=near?`Le lieu le plus proche dans les résultats est ${near.name}, à ${formatDistance(distanceKm(userPosition,near))}.`:"Aucun point disponible dans le rayon actuel."}
+  else if(/(recherche|trouve|va a|va à|localise|destination)/.test(t)){
+    const query=raw.replace(/(recherche|trouve|va a|va à|localise|destination)/ig,"").trim();
+    if(query.length>1){$("placeSearch").value=query;searchPlace();reply=`Je recherche « ${query} » avec le service de géocodage OpenStreetMap.`}
+  }
+  addChat(reply);
+}
+
+// Reconnaissance vocale Web Speech API.
+function toggleVoice(){
+  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SpeechRecognition){toast("La reconnaissance vocale n'est pas prise en charge. Utilisez Chrome ou Edge, ou saisissez une commande.");return}
+  if(isListening){recognition.stop();return}
+  recognition=new SpeechRecognition();recognition.lang="fr-FR";recognition.continuous=false;recognition.interimResults=false;
+  recognition.onstart=()=>{isListening=true;$("voiceBtn").classList.add("listening");$("voiceBtn").textContent="● Écoute…";toast("Je vous écoute…")};
+  recognition.onresult=e=>{const transcript=e.results[0][0].transcript;$("aiInput").value=transcript;addChat(transcript,"user");handleIntent(transcript)};
+  recognition.onerror=e=>toast(`Reconnaissance vocale : ${e.error}`);
+  recognition.onend=()=>{isListening=false;$("voiceBtn").classList.remove("listening");$("voiceBtn").textContent="🎙 Parler"};
+  recognition.start();
+}
+
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+function toast(message){
+  const wrap=$("toastWrap"),el=document.createElement("div");el.className="toast";el.textContent=message;wrap.appendChild(el);
+  setTimeout(()=>{el.style.opacity="0";el.style.transform="translateY(6px)";setTimeout(()=>el.remove(),250)},3800);
+}
+</script>
+</body>
+</html>
